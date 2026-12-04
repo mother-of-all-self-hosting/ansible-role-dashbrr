@@ -1,0 +1,66 @@
+{#
+SPDX-FileCopyrightText: 2023 Slavi Pantaleev
+SPDX-FileCopyrightText: 2025, 2026 spatterlight
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+#}
+
+{% if dashbrr_container_labels_traefik_enabled %}
+traefik.enable=true
+
+{% if dashbrr_container_labels_traefik_docker_network %}
+traefik.docker.network={{ dashbrr_container_labels_traefik_docker_network }}
+{% endif %}
+
+{% set middlewares = [] %}
+
+{% if dashbrr_container_labels_traefik_middleware_basic_auth_enabled %}
+{% set middlewares = middlewares + [dashbrr_identifier + '-basic-auth'] %}
+traefik.http.middlewares.{{ dashbrr_identifier }}-basic-auth.basicauth.users={{ dashbrr_container_labels_traefik_middleware_basic_auth_users }}
+{% endif %}
+
+{% if dashbrr_container_labels_traefik_path_prefix != '/' %}
+traefik.http.middlewares.{{ dashbrr_identifier }}-slashless-redirect.redirectregex.regex=^(https?://[^/]+{{ dashbrr_container_labels_traefik_path_prefix | regex_escape }})$
+traefik.http.middlewares.{{ dashbrr_identifier }}-slashless-redirect.redirectregex.replacement=${1}/
+{% set middlewares = middlewares + [dashbrr_identifier + '-slashless-redirect'] %}
+{% endif %}
+
+{#
+  Intentionally not adding a stripPrefix middleware.
+  Dashbrr serves itself under the prefix via DASHBRR__BASE_PATH (see `env.j2`).
+#}
+
+{% if dashbrr_container_labels_traefik_additional_request_headers.keys() | length > 0 %}
+{% for name, value in dashbrr_container_labels_traefik_additional_request_headers.items() %}
+traefik.http.middlewares.{{ dashbrr_identifier }}-add-request-headers.headers.customrequestheaders.{{ name }}={{ value }}
+{% endfor %}
+{% set middlewares = middlewares + [dashbrr_identifier + '-add-request-headers'] %}
+{% endif %}
+
+{% if dashbrr_container_labels_traefik_additional_response_headers.keys() | length > 0 %}
+{% for name, value in dashbrr_container_labels_traefik_additional_response_headers.items() %}
+traefik.http.middlewares.{{ dashbrr_identifier }}-add-response-headers.headers.customresponseheaders.{{ name }}={{ value }}
+{% endfor %}
+{% set middlewares = middlewares + [dashbrr_identifier + '-add-response-headers'] %}
+{% endif %}
+
+traefik.http.routers.{{ dashbrr_identifier }}.rule={{ dashbrr_container_labels_traefik_rule }}
+{% if dashbrr_container_labels_traefik_priority | int > 0 %}
+traefik.http.routers.{{ dashbrr_identifier }}.priority={{ dashbrr_container_labels_traefik_priority }}
+{% endif %}
+traefik.http.routers.{{ dashbrr_identifier }}.service={{ dashbrr_identifier }}
+{% if middlewares | length > 0 %}
+traefik.http.routers.{{ dashbrr_identifier }}.middlewares={{ middlewares | join(',') }}
+{% endif %}
+traefik.http.routers.{{ dashbrr_identifier }}.entrypoints={{ dashbrr_container_labels_traefik_entrypoints }}
+traefik.http.routers.{{ dashbrr_identifier }}.tls={{ dashbrr_container_labels_traefik_tls | to_json }}
+{% if dashbrr_container_labels_traefik_tls %}
+traefik.http.routers.{{ dashbrr_identifier }}.tls.certResolver={{ dashbrr_container_labels_traefik_tls_certResolver }}
+{% endif %}
+
+traefik.http.services.{{ dashbrr_identifier }}.loadbalancer.server.port={{ dashbrr_container_http_port }}
+{% endif %}
+
+{% for arg in dashbrr_container_labels_additional_labels %}
+{{ arg }}
+{% endfor %}

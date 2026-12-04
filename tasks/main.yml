@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2023 Slavi Pantaleev
+# SPDX-FileCopyrightText: 2025, 2026 spatterlight
+# SPDX-FileCopyrightText: 2025, 2026 Suguru Hirahara
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Perform Dashbrr installation tasks
+  when: dashbrr_enabled | bool
+  tags:
+    - setup-all
+    - setup-dashbrr
+    - install-all
+    - install-dashbrr
+  block:
+    - name: Validate Dashbrr configuration
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/validate_config.yml"
+    - name: Install Dashbrr
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/install.yml"
+
+- name: Perform Dashbrr uninstallation tasks
+  when: not dashbrr_enabled | bool
+  tags:
+    - setup-all
+    - setup-dashbrr
+  block:
+    - name: Uninstall Dashbrr
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/uninstall.yml"
