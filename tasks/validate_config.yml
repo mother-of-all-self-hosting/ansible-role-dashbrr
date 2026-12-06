@@ -1,0 +1,72 @@
+# SPDX-FileCopyrightText: 2023 Slavi Pantaleev
+# SPDX-FileCopyrightText: 2025, 2026 spatterlight
+# SPDX-FileCopyrightText: 2025, 2026 Suguru Hirahara
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Fail if required Dashbrr settings not defined
+  ansible.builtin.fail:
+    msg: >-
+      You need to define a required configuration setting (`{{ item }}`).
+  when: "lookup('vars', item, default='') | string | length == 0"
+  with_items:
+    - dashbrr_uid
+    - dashbrr_gid
+
+- name: Fail if Dashbrr database type is invalid
+  ansible.builtin.fail:
+    msg: >-
+      dashbrr_database_type must be 'postgres' or 'sqlite'.
+  when: "dashbrr_database_type not in ['postgres', 'sqlite']"
+
+- name: Run if Dashbrr + Postgres integration is enabled
+  when: dashbrr_database_type == 'postgres'
+  block:
+    - name: Fail if required Dashbrr + Postgres integration settings not defined
+      ansible.builtin.fail:
+        msg: >-
+          You need to define a required configuration setting (`{{ item }}`) when `dashbrr_database_type` is `postgres`
+      when: "lookup('vars', item, default='') | string | length == 0"
+      with_items:
+        - dashbrr_database_password
+
+    - name: Fail if Postgres socket host path for Dashbrr is missing when Unix socket is enabled
+      ansible.builtin.fail:
+        msg: >-
+          You need to define `dashbrr_database_socket_path_host` when `dashbrr_database_type` is `postgres`
+          and `dashbrr_database_socket_enabled` is `true`.
+      when: >-
+        dashbrr_database_socket_enabled and
+        dashbrr_database_socket_path_host | string | length == 0
+
+    - name: Fail if Postgres hostname for Dashbrr is missing when Unix socket is disabled
+      ansible.builtin.fail:
+        msg: >-
+          You need to define `dashbrr_database_hostname` when `dashbrr_database_type` is `postgres`
+          and `dashbrr_database_socket_enabled` is `false`.
+      when: >-
+        not dashbrr_database_socket_enabled and
+        dashbrr_database_hostname | string | length == 0
+
+- name: Run if Traefik is enabled
+  when: dashbrr_container_labels_traefik_enabled | bool
+  block:
+    - name: Fail if Traefik settings required for Dashbrr are not defined
+      ansible.builtin.fail:
+        msg: >-
+          You need to define a required configuration setting (`{{ item.name }}`).
+      when: "item.when | bool and lookup('vars', item.name, default='') | string | length == 0"
+      with_items:
+        - { "name": "dashbrr_container_labels_traefik_hostname", when: true }
+        - { "name": "dashbrr_container_labels_traefik_path_prefix", when: true }
+        - { "name": "dashbrr_container_labels_traefik_middleware_basic_auth_users", when: "{{ dashbrr_container_labels_traefik_middleware_basic_auth_enabled }}" }
+
+    # We ensure it doesn't end with a slash, because we handle both (slash and no-slash).
+    # Knowing that `dashbrr_container_labels_traefik_path_prefix` does not end with a slash
+    # ensures we know how to set these routes up without having to do "does it end with a slash" checks elsewhere.
+    - name: Fail if dashbrr_container_labels_traefik_path_prefix ends with a slash
+      ansible.builtin.fail:
+        msg: >-
+          dashbrr_container_labels_traefik_path_prefix (`{{ dashbrr_container_labels_traefik_path_prefix }}`) must either be `/` or not end with a slash (e.g. `/dashbrr`).
+      when: "dashbrr_container_labels_traefik_path_prefix != '/' and dashbrr_container_labels_traefik_path_prefix[-1] == '/'"
