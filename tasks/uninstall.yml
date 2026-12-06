@@ -1,0 +1,86 @@
+# SPDX-FileCopyrightText: 2023 Slavi Pantaleev
+# SPDX-FileCopyrightText: 2025 spatterlight
+# SPDX-FileCopyrightText: 2025, 2026 Suguru Hirahara
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Check existence of Dashbrr systemd service
+  ansible.builtin.stat:
+    path: "{{ devture_systemd_docker_base_systemd_path }}/{{ dashbrr_identifier }}.service"
+  register: dashbrr_service_stat
+
+- name: Uninstall Dashbrr systemd services and files
+  when: dashbrr_service_stat.stat.exists | bool
+  block:
+    - name: Ensure Dashbrr systemd service is stopped
+      ansible.builtin.service:
+        name: "{{ dashbrr_identifier }}"
+        state: stopped
+        enabled: false
+        daemon_reload: true
+
+    - name: Ensure Dashbrr systemd service does not exist
+      ansible.builtin.file:
+        path: "{{ devture_systemd_docker_base_systemd_path }}/{{ dashbrr_identifier }}.service"
+        state: absent
+
+    - name: Ensure Dashbrr support files do not exist
+      ansible.builtin.file:
+        path: "{{ dashbrr_base_path }}/{{ item }}"
+        state: absent
+      with_items:
+        - env
+        - labels
+
+    - name: Ensure Dashbrr local data path does not exist if empty
+      ansible.builtin.command:
+        cmd: "rmdir {{ dashbrr_data_path }}"
+      register: dashbrr_data_path_deletion_result
+      changed_when: dashbrr_data_path_deletion_result.rc == 0
+      failed_when: false
+
+    - name: Ensure Dashbrr base path does not exist if empty
+      ansible.builtin.command:
+        cmd: "rmdir {{ dashbrr_base_path }}"
+      register: dashbrr_base_path_deletion_result
+      changed_when: dashbrr_base_path_deletion_result.rc == 0
+      failed_when: false
+
+    - name: Ensure Dashbrr container network does not exist
+      when: dashbrr_container_network_deletion_enabled and dashbrr_container_network != 'host'
+      block:
+        - name: Ensure Dashbrr container network does not exist via community.docker.docker_network
+          when: devture_systemd_docker_base_container_network_creation_method == 'ansible-module'
+          community.docker.docker_network:
+            name: "{{ dashbrr_container_network }}"
+            state: absent
+          register: dashbrr_network_deletion_result_ansible_module
+
+        - name: Ensure Dashbrr container network does not exist via ansible.builtin.command
+          when: devture_systemd_docker_base_container_network_creation_method == 'command'
+          ansible.builtin.command:
+            cmd: >-
+              {{ devture_systemd_docker_base_host_command_docker }} network rm
+              {{ dashbrr_container_network }}
+          register: dashbrr_network_deletion_result_command
+          changed_when: dashbrr_container_network in dashbrr_network_deletion_result_command.stdout
+          failed_when: dashbrr_network_deletion_result_command.rc != 0 and 'not found' not in dashbrr_network_deletion_result_command.stderr
+
+- name: Check existence of Dashbrr local data path
+  ansible.builtin.stat:
+    path: "{{ dashbrr_data_path }}"
+  register: dashbrr_data_path_stat
+
+# We just want to notify the user. Deleting data is too destructive.
+- name: Inject the message about the remaining Dashbrr local data path
+  when: dashbrr_data_path_stat.stat.exists | bool
+  ansible.builtin.set_fact:
+    devture_playbook_runtime_messages_list: |
+      {{
+        devture_playbook_runtime_messages_list | default([])
+        +
+        [
+          "Note: As the local Dashbrr instance has been removed, some old data remains in `" + dashbrr_data_path + "`. Feel free to delete it."
+        ]
+      }}

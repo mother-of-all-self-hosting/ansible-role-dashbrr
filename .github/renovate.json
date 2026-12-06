@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "Version bumps of Dashbrr stay human-reviewed pull requests: Dashbrr migrates the schema of its database on every start, with no step back down, which a fresh-install Molecule run cannot see."
+  ],
+  "extends": [
+    "github>mother-of-all-self-hosting/renovate-config#v1.1.0"
+  ],
+  "packageRules": [
+    {
+      "description": "ghcr.io/autobrr/dashbrr tags its releases `vX.Y.Z`, next to floating `vX.Y`, `latest`, `main` and `develop` tags and per-commit `sha-*` and per-pull-request `pr-*` tags. This keeps a bump to the release tags.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/autobrr/dashbrr"
+      ],
+      "allowedVersions": "/^v\\d+\\.\\d+\\.\\d+$/"
+    }
+  ]
+}
