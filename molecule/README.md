@@ -43,13 +43,17 @@ pip3 install -r ./molecule/requirements.txt
 
 ## Scenarios
 
-Currently there is one testing scenario available.
+Currently these testing scenarios are available:
 
 ### `default`
 
 Tests a standard Dashbrr installation.
 
 The scenario configures Dashbrr with values it would not pick by itself, so that every assertion is attributable to the role: a path prefix, a container port, a timezone that is neither the role's default nor the test host's, an additional environment variable, a uid the test image does not carry, and an additional volume whose marker file is read back from inside the container. It then asserts that the running Dashbrr reports itself healthy under the path prefix and keeps its configuration and SQLite database in the role's data path, that the container runs as the role's user with the role's environment, mounts and Traefik labels, and that it runs the version [`defaults/main.yml`](../defaults/main.yml) pins.
+
+### `postgres`
+
+Tests a standard Dashbrr installation with the Postgres database, connected via a Unix socket. The database password contains a space, a quote and a backslash, to check how the role quotes it in Dashbrr's connection string.
 
 ## Running
 
