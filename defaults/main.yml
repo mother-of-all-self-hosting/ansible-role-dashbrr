@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: 2023-2025 Slavi Pantaleev
 # SPDX-FileCopyrightText: 2024 Sergio Durigan Junior
 # SPDX-FileCopyrightText: 2025 MASH project contributors
-# SPDX-FileCopyrightText: 2025, 2026 spatterlight
 # SPDX-FileCopyrightText: 2025, 2026 Suguru Hirahara
+# SPDX-FileCopyrightText: 2025, 2026 spatterlight
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -37,6 +37,12 @@ dashbrr_container_image_tag: "{{ dashbrr_version }}"
 dashbrr_container_image_registry_prefix: "{{ dashbrr_container_image_registry_prefix_upstream }}"
 dashbrr_container_image_registry_prefix_upstream: "{{ dashbrr_container_image_registry_prefix_upstream_default }}"
 dashbrr_container_image_registry_prefix_upstream_default: ghcr.io/
+
+dashbrr_container_image_self_build: false
+dashbrr_container_image_self_build_name: "autobrr/dashbrr:{{ dashbrr_container_image_self_build_repo_version }}"
+dashbrr_container_image_self_build_repo: "https://github.com/autobrr/dashbrr.git"
+dashbrr_container_image_self_build_repo_version: "{{ dashbrr_version if dashbrr_version != 'latest' else 'main' }}"
+dashbrr_container_image_self_build_src_files_path: "{{ dashbrr_base_path }}/docker-src"
 
 # The base container network. It will be auto-created by this role if it doesn't exist already.
 dashbrr_container_network: "{{ dashbrr_identifier }}"

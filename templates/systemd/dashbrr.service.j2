@@ -47,7 +47,7 @@ ExecStartPre={{ devture_systemd_docker_base_host_command_docker }} create \
       {% for arg in dashbrr_container_extra_arguments %}
       {{ arg }} \
       {% endfor %}
-      {{ dashbrr_container_image }} \
+      {{ dashbrr_container_image_self_build_name if dashbrr_container_image_self_build else dashbrr_container_image }} \
       {# Arguments replace the image's own command instead of extending it, so it is repeated here. #}
       serve \
       {% for arg in dashbrr_process_extra_arguments %}
