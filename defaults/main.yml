@@ -224,9 +224,9 @@ dashbrr_database_port: 5432
 dashbrr_database_username: dashbrr
 dashbrr_database_password: ""
 # Specify SSL mode for Postgres database server
-# By default, we expect a local container (without SSL), so attempting SSL connections is not necessary.
+# By default, SSL is used if the server supports it. Otherwise the connection is not encrypted.
 # Valid values: see https://www.postgresql.org/docs/11/libpq-ssl.html#LIBPQ-SSL-SSLMODE-STATEMENTS
-dashbrr_database_sslmode: disable
+dashbrr_database_sslmode: prefer
 dashbrr_database_name: dashbrr
 
 # Control if the database connection to Postgres is made via a Unix socket
