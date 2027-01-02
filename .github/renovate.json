@@ -4,7 +4,7 @@
     "Version bumps of Dashbrr stay human-reviewed pull requests: Dashbrr migrates the schema of its database on every start, with no step back down, which a fresh-install Molecule run cannot see."
   ],
   "extends": [
-    "github>mother-of-all-self-hosting/renovate-config#v1.3.0"
+    "github>mother-of-all-self-hosting/renovate-config#v1.4.0"
   ],
   "packageRules": [
     {
